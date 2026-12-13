@@ -2,33 +2,45 @@
 
 How a change becomes a GitHub release. The pipeline is the `ccdash-ci`
 WorkflowTemplate in `jedarden/declarative-config`
-(`k8s/iad-ci/argo-workflows/ccdash-ci.yaml`), synced to the iad-ci cluster by
-the ArgoCD application `argo-workflows-ns-iad-ci`. Change it there, not here:
-this repository keeps no copy of it.
+(`k8s/ardenone-cluster/ci/ccdash-ci-workflowtemplate.yml`), synced to namespace
+`ci` on ardenone-cluster by the ArgoCD application `ci-ns-ardenone-cluster`.
+Change it there, not here: this repository keeps no copy of it.
 
 ## What happens on a push
 
-1. **Push to `main`** (Forgejo). The `ccdash-push-trigger` sensor starts the
-   `auto-version` entrypoint for the pushed commit.
-2. **Checks**, in one pod: `gofmt`, `go vet`, `go test -p 2 ./...` (with `jq`
+1. **Push to `main`** (Forgejo). The webhook reaches the shared `ci-generic`
+   Sensor, which starts a `ccdash-main-<commit>` workflow.
+2. **Decide.** If only `.beads/` changed since the latest tag, the run ends. If
+   only `docs/`, `notes/` or Markdown changed, it checks but does not release.
+3. **Checks**, in one pod: `gofmt`, `go vet`, `go test -p 2 ./...` (with `jq`
    installed, because the hook tests run the real hook scripts) and `go build`.
    A failure stops here, so no tag is created.
-3. **Release decision.** If nothing outside `.beads/`, `docs/`, `notes/` or
-   Markdown files changed since the latest tag, the run ends without
-   releasing. Otherwise it uses `VERSION` when the pushed commits changed it,
-   or bumps the patch component itself, then tags.
-4. **Tag push.** The `ccdash-tag-trigger` sensor starts the `release`
-   entrypoint: one pod clones the tag, cross-compiles linux/darwin x
-   amd64/arm64, writes `SHA256SUMS` and per-binary `.sha256` files, and
-   publishes the GitHub release with that version's `CHANGELOG.md` section as
-   notes.
+4. **Tag.** A separate step that runs only Git, and is the only one holding the
+   write token, uses `VERSION` when it is ahead of the latest tag, or else bumps
+   the patch component. It pushes `main` and the tag together. It releases only
+   the commit that was tested: if newer code has landed, it stops and that
+   commit's own run makes the release.
+5. **Tag push.** A `ccdash-<tag>-<commit>` workflow cross-compiles linux/darwin x
+   amd64/arm64, writes `SHA256SUMS` and per-binary `.sha256` files, and then
+   publishes the GitHub release from a container that only uploads, with that
+   version's `CHANGELOG.md` section as notes.
 
-A push takes about 2-3 minutes to tag; a release about 4-5 minutes more.
+## Turning releases on
+
+Steps 4 and 5 are off (`release-enabled` is `"false"`) until there is a GitHub
+token that can write releases for `jedarden/ccdash` only. Then, in
+`declarative-config`:
+
+1. Store it at OpenBao (openbao-v2)
+   `secret/ardenone-cluster/ci/ccdash-github-release-token`, property `token`.
+2. Rename `k8s/ardenone-cluster/ci/ccdash-github-release-token-externalsecret.yml.disabled`
+   to `.yml`.
+3. Set `release-enabled` to `"true"` in the template.
 
 ## When something fails
 
-Each pipeline is a single pod with a pod-local volume, so there are no shared
-volumes to attach. Pod-level errors are retried (`retryPolicy: OnError`), and
+Each step is one pod with a pod-local volume, so there are no shared volumes to
+attach. Pod-level errors are retried (`retryPolicy: OnError`), and
 publishing retries transient GitHub API errors because it is idempotent: an
 existing release gets its assets re-uploaded.
 
