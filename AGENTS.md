@@ -11,9 +11,6 @@ The workspace guidance in `/home/coding/AGENTS.md` also applies here.
   `ccdash-main-<commit>` workflow (namespace `ci` on ardenone-cluster) through
   its checks and tag creation. The resulting tag push starts the
   `ccdash-<tag>-<commit>` workflow, which publishes the release.
-- **Releases are off since 2026-12-12**: pushes are checked but not tagged until
-  the GitHub token exists. See "Turning releases on" in
-  `docs/notes/release-pipeline.md`.
 - Verify that the expected tag points at the release commit, the Argo checks
   and release build succeeded, and the GitHub release has its binaries and
   checksums. A local version bump or Git push alone does not finish a release.

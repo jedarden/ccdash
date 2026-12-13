@@ -25,17 +25,13 @@ Change it there, not here: this repository keeps no copy of it.
    publishes the GitHub release from a container that only uploads, with that
    version's `CHANGELOG.md` section as notes.
 
-## Turning releases on
+## Switching releases off
 
-Steps 4 and 5 are off (`release-enabled` is `"false"`) until there is a GitHub
-token that can write releases for `jedarden/ccdash` only. Then, in
-`declarative-config`:
-
-1. Store it at OpenBao (openbao-v2)
-   `secret/ardenone-cluster/ci/ccdash-github-release-token`, property `token`.
-2. Rename `k8s/ardenone-cluster/ci/ccdash-github-release-token-externalsecret.yml.disabled`
-   to `.yml`.
-3. Set `release-enabled` to `"true"` in the template.
+Set `release-enabled` to `"false"` in the template: pushes are still checked, but
+steps 4 and 5 stop. The GitHub token can write releases for `jedarden/ccdash`
+only. It lives at OpenBao (openbao-v2)
+`secret/ardenone-cluster/ci/ccdash-github-release-token`, property `token`. If
+publishing fails with an authentication error, replace it there.
 
 ## When something fails
 
