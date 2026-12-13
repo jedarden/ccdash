@@ -19,9 +19,10 @@ The workspace guidance in `/home/coding/AGENTS.md` also applies here.
   checksums. A local version bump or Git push alone does not finish a release.
 - The checks run gofmt, `go vet`, `go test` and `go build`; a failing test
   blocks the tag, so run `go test ./...` before pushing.
-- A push that changes only `docs/`, `notes/` or Markdown files is checked but
-  not released, and one that changes only `.beads/` is not checked either. Do
-  not bump `VERSION` for such a push.
+- Changes are counted since the latest release tag. If only `docs/`, `notes/`,
+  Markdown or `.beads/` files differ from it, a push is checked but not
+  released; if only `.beads/` differs, it is not checked either. Do not bump
+  `VERSION` for such a push.
 - If automatic tagging does not occur, investigate the workflow. After checks
   pass, create and push the expected tag on the verified release commit to
   trigger the release workflow. Never force-push or push to the GitHub mirror.
